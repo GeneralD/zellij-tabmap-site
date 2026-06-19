@@ -1,0 +1,41 @@
+---
+import Layout from "../layouts/Layout.astro";
+
+const REPO = "https://github.com/GeneralD/zellij-tabmap";
+---
+
+<Layout title="404 — sector not found · zellij-tabmap">
+  <main class="flex min-h-screen flex-col items-center justify-center px-4 text-center">
+    <p class="mb-4 font-mono text-xs tracking-wider text-amber">// SECTOR NOT FOUND</p>
+    <h1 class="font-mono text-7xl font-extrabold text-hud text-glow sm:text-8xl">404</h1>
+    <p class="mt-6 max-w-sm font-mono text-sm text-muted">
+      This pane isn't on the map. The coordinates you requested don't resolve to
+      any tab.
+    </p>
+
+    <!-- a tiny off-grid minimap -->
+    <div class="mt-8 grid grid-cols-4 gap-1.5 opacity-60">
+      <span class="h-6 w-10 rounded-[2px] bg-edge"></span>
+      <span class="h-6 w-10 rounded-[2px] bg-edge"></span>
+      <span class="h-6 w-10 rounded-[2px] border border-hud/60 bg-hud/10"></span>
+      <span class="h-6 w-10 rounded-[2px] bg-edge"></span>
+    </div>
+
+    <div class="mt-10 flex flex-wrap justify-center gap-3">
+      <a
+        href="/"
+        class="inline-flex items-center gap-2 rounded-md bg-cta px-5 py-2.5 font-mono text-sm font-bold text-ink transition-colors hover:bg-hud"
+      >
+        <span class="text-base leading-none">◂</span> Back to base
+      </a>
+      <a
+        href={REPO}
+        target="_blank"
+        rel="noopener"
+        class="inline-flex items-center gap-2 rounded-md border border-edge bg-panel px-5 py-2.5 font-mono text-sm font-semibold text-paper transition-colors hover:border-hud/60 hover:text-hud"
+      >
+        GitHub
+      </a>
+    </div>
+  </main>
+</Layout>

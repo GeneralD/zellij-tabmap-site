@@ -1,0 +1,11 @@
+{
+  // Cloudflare Workers — static-assets-only Worker for the Astro `dist/` build.
+  // No `main` script: this Worker serves the built site straight from the edge.
+  "name": "zellij-tabmap-site",
+  "compatibility_date": "2026-06-19",
+  "assets": {
+    "directory": "./dist",
+    // Astro emits 404.html (src/pages/404.astro): serve it for unknown paths.
+    "not_found_handling": "404-page"
+  }
+}

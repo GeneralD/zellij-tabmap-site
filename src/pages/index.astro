@@ -1,0 +1,479 @@
+---
+import Layout from "../layouts/Layout.astro";
+import PaneMap from "../components/PaneMap.astro";
+
+const REPO = "https://github.com/GeneralD/zellij-tabmap";
+const RELEASE = "https://github.com/GeneralD/zellij-tabmap/releases/latest";
+
+// Hues distributed around the wheel — each pane keeps a stable identity color.
+const C = {
+  cyan: "#22d3ee",
+  violet: "#a78bfa",
+  amber: "#fbbf24",
+  emerald: "#34d399",
+  rose: "#fb7185",
+  sky: "#38bdf8",
+  orange: "#fb923c",
+  lime: "#a3e635",
+};
+
+// Five tabs of varied layouts — the active tab (⌘3) is a 2×2 grid, focused top-left.
+const tabs = [
+  {
+    shortcut: "⌘1",
+    panes: [{ x: 0, y: 0, w: 100, h: 100, hue: C.cyan }],
+  },
+  {
+    shortcut: "⌘2",
+    panes: [
+      { x: 0, y: 0, w: 50, h: 100, hue: C.violet },
+      { x: 50, y: 0, w: 50, h: 100, hue: C.amber },
+    ],
+  },
+  {
+    shortcut: "⌘3",
+    active: true,
+    focused: 0,
+    label: "edit",
+    panes: [
+      { x: 0, y: 0, w: 50, h: 50, hue: C.emerald },
+      { x: 50, y: 0, w: 50, h: 50, hue: C.rose },
+      { x: 0, y: 50, w: 50, h: 50, hue: C.sky },
+      { x: 50, y: 50, w: 50, h: 50, hue: C.orange },
+    ],
+  },
+  {
+    shortcut: "⌘4",
+    panes: [
+      { x: 0, y: 0, w: 60, h: 100, hue: C.lime },
+      { x: 60, y: 0, w: 40, h: 33.33, hue: C.cyan },
+      { x: 60, y: 33.33, w: 40, h: 33.33, hue: C.violet },
+      { x: 60, y: 66.66, w: 40, h: 33.34, hue: C.amber },
+    ],
+  },
+  {
+    shortcut: "⌘5",
+    panes: [
+      { x: 0, y: 0, w: 100, h: 50, hue: C.rose },
+      { x: 0, y: 50, w: 100, h: 50, hue: C.sky },
+    ],
+  },
+];
+
+const features = [
+  {
+    code: "01",
+    title: "Color-coded pane minimap",
+    body: "Every tab is a pixel-grid thumbnail of how its terminal is split. Each pane carries a stable identity hue — a pane never changes color as focus moves.",
+  },
+  {
+    code: "02",
+    title: "Active-tab cues + perspective",
+    body: "The active tab floats forward with a depth lift, vivid fills, and a focus ring on its focused pane. Inactive tabs recede and dim, so the target is unmistakable.",
+  },
+  {
+    code: "03",
+    title: "Click to switch",
+    body: "Left-click anywhere inside a tab's column span to focus it. The hit-test maps the clicked column straight to the tab drawn there.",
+  },
+  {
+    code: "04",
+    title: "Scroll to navigate",
+    body: 'Mouse-wheel over the bar to switch tabs (wrapping at the ends) — or set scroll "pane" to walk the focused pane forward across tab boundaries.',
+  },
+  {
+    code: "05",
+    title: "Gradient sheen & shapes",
+    body: "Per-pane fills sweep from base toward a luminance-shifted shade — linear or radial, any angle. Or flatten it. Labels and badges stay crisp on top.",
+  },
+  {
+    code: "06",
+    title: "Tuned by KDL, no rebuild",
+    body: "Prefix, widths, alignment, gaps, dimming, perspective, reorder — all driven from your layout file. Ships as a prebuilt wasm: no toolchain required.",
+  },
+];
+---
+
+<Layout>
+  <!-- ── ambient glow ── -->
+  <div class="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(60%_50%_at_50%_0%,rgba(52,245,160,0.06),transparent_70%)]"></div>
+
+  <!-- ── top nav ── -->
+  <header class="fixed inset-x-0 top-0 z-50 px-4 pt-4">
+    <nav class="mx-auto flex max-w-6xl items-center justify-between rounded-md border border-edge/60 bg-ink/70 px-4 py-2.5 backdrop-blur-md">
+      <a href="#top" class="flex items-center gap-2 font-mono text-sm font-bold tracking-tight">
+        <span class="inline-block h-2.5 w-2.5 rounded-[2px] bg-hud shadow-[0_0_8px] shadow-hud/70"></span>
+        <span class="text-paper">zellij<span class="text-hud">-</span>tabmap</span>
+      </a>
+      <div class="flex items-center gap-1.5 font-mono text-xs sm:gap-3">
+        <a href="#why" class="hidden rounded px-2 py-1 text-muted transition-colors hover:text-paper sm:inline-block">why</a>
+        <a href="#install" class="hidden rounded px-2 py-1 text-muted transition-colors hover:text-paper sm:inline-block">install</a>
+        <a
+          href={REPO}
+          target="_blank"
+          rel="noopener"
+          class="inline-flex items-center gap-1.5 rounded border border-edge bg-panel px-3 py-1.5 text-paper transition-colors hover:border-hud/60 hover:text-hud"
+        >
+          <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.37.5 0 5.78 0 12.29c0 5.2 3.44 9.6 8.2 11.16.6.1.82-.25.82-.56v-2c-3.34.7-4.04-1.4-4.04-1.4-.55-1.36-1.34-1.72-1.34-1.72-1.1-.73.08-.72.08-.72 1.2.08 1.84 1.22 1.84 1.22 1.07 1.8 2.81 1.28 3.5.98.1-.77.42-1.28.76-1.58-2.67-.3-5.47-1.31-5.47-5.84 0-1.29.47-2.34 1.23-3.17-.12-.3-.53-1.5.12-3.14 0 0 1-.32 3.3 1.21a11.6 11.6 0 0 1 6 0C17.3 4.7 18.3 5.02 18.3 5.02c.65 1.64.24 2.84.12 3.14.77.83 1.23 1.88 1.23 3.17 0 4.54-2.81 5.53-5.49 5.83.43.37.82 1.1.82 2.22v3.29c0 .31.21.67.83.56A12.3 12.3 0 0 0 24 12.29C24 5.78 18.63.5 12 .5Z"></path></svg>
+          <span class="hidden sm:inline">GitHub</span>
+        </a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="top">
+    <!-- ══════════ HERO ══════════ -->
+    <section class="relative mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 pt-32 pb-20 lg:grid-cols-[0.95fr_1.05fr] lg:gap-10 lg:pt-40 lg:pb-28">
+      <!-- copy -->
+      <div class="rise">
+        <p class="mb-5 inline-flex items-center gap-2 rounded-full border border-edge/70 bg-panel/60 px-3 py-1 font-mono text-xs text-hud">
+          <span class="inline-block h-1.5 w-1.5 rounded-full bg-hud pulse-dot"></span>
+          // zellij plugin · Rust → wasm
+        </p>
+        <h1 class="font-mono text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
+          Map your<br />
+          <span class="text-hud text-glow flicker">terminal world.</span>
+        </h1>
+        <p class="mt-6 max-w-md text-lg leading-relaxed text-muted">
+          zellij-tabmap swaps the thin one-row tab bar for a tactical, color-coded
+          <span class="text-paper">minimap of every tab's pane layout</span> — a scaled-down map of
+          your whole multiplexer. Read it like a HUD, not a row of numbers.
+        </p>
+        <div class="mt-8 flex flex-wrap items-center gap-3">
+          <a
+            href="#install"
+            class="group inline-flex items-center gap-2 rounded-md bg-cta px-5 py-3 font-mono text-sm font-bold text-ink shadow-[0_0_24px_-4px] shadow-cta/60 transition-all duration-200 hover:bg-hud hover:shadow-hud/60"
+          >
+            <span class="text-base leading-none">▸</span> Deploy the bar
+          </a>
+          <a
+            href={REPO}
+            target="_blank"
+            rel="noopener"
+            class="inline-flex items-center gap-2 rounded-md border border-edge bg-panel px-5 py-3 font-mono text-sm font-semibold text-paper transition-colors duration-200 hover:border-hud/60 hover:text-hud"
+          >
+            Read the source
+          </a>
+        </div>
+        <dl class="mt-9 grid max-w-sm grid-cols-3 gap-px overflow-hidden rounded-md border border-edge/60 bg-edge/40 font-mono">
+          <div class="bg-ink px-3 py-3">
+            <dt class="text-[10px] uppercase tracking-wider text-muted">build step</dt>
+            <dd class="mt-0.5 text-sm font-bold text-hud">none</dd>
+          </div>
+          <div class="bg-ink px-3 py-3">
+            <dt class="text-[10px] uppercase tracking-wider text-muted">payload</dt>
+            <dd class="mt-0.5 text-sm font-bold text-paper">prebuilt wasm</dd>
+          </div>
+          <div class="bg-ink px-3 py-3">
+            <dt class="text-[10px] uppercase tracking-wider text-muted">license</dt>
+            <dd class="mt-0.5 text-sm font-bold text-paper">MIT</dd>
+          </div>
+        </dl>
+      </div>
+
+      <!-- HUD minimap panel -->
+      <div class="rise hud-bracket scanlines relative rounded-lg border border-edge bg-panel/80 p-3 shadow-2xl shadow-black/60 backdrop-blur-sm sm:p-5">
+        <!-- panel header -->
+        <div class="mb-3 flex items-center justify-between font-mono text-[10px] text-muted">
+          <span class="flex items-center gap-1.5">
+            <span class="h-2 w-2 rounded-full bg-rose/80"></span>
+            <span class="h-2 w-2 rounded-full bg-amber/80"></span>
+            <span class="h-2 w-2 rounded-full bg-emerald/80"></span>
+            <span class="ml-2 tracking-wider">MINIMAP // SECTOR_03</span>
+          </span>
+          <span class="text-hud">● LIVE</span>
+        </div>
+
+        <!-- the bar: y-axis ticks + tab minimaps + sweep -->
+        <div class="relative flex gap-2 rounded-md border border-edge/60 bg-void/70 p-3 sm:gap-3 sm:p-4">
+          <div class="hud-sweep"></div>
+          <!-- y ticks -->
+          <div class="flex flex-col justify-between py-1 pr-1 font-mono text-[8px] leading-none text-muted/70">
+            <span>4</span><span>3</span><span>2</span><span>1</span>
+          </div>
+          <!-- tab strip -->
+          <div class="grid flex-1 grid-cols-5 items-end gap-1.5 sm:gap-2.5">
+            {tabs.map((t) => (
+              <PaneMap
+                panes={t.panes}
+                shortcut={t.shortcut}
+                active={t.active}
+                focused={t.focused}
+                label={t.label}
+              />
+            ))}
+          </div>
+        </div>
+
+        <!-- x-axis + telemetry readout -->
+        <div class="mt-2 flex items-center justify-between pl-6 font-mono text-[8px] text-muted/60">
+          <span>X0</span><span>X1</span><span>X2</span><span>X3</span><span>X4</span>
+        </div>
+        <div class="mt-3 grid grid-cols-3 gap-px overflow-hidden rounded border border-edge/50 bg-edge/30 font-mono text-[11px]">
+          <div class="flex items-center justify-between bg-ink px-3 py-2">
+            <span class="text-muted">TABS</span><span class="font-bold text-paper">05</span>
+          </div>
+          <div class="flex items-center justify-between bg-ink px-3 py-2">
+            <span class="text-muted">PANES</span><span class="font-bold text-paper">13</span>
+          </div>
+          <div class="flex items-center justify-between bg-ink px-3 py-2">
+            <span class="text-muted">FOCUS</span><span class="font-bold text-hud">⌘3</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ THE BAIT: still on the stock tab bar? ══════════ -->
+    <section class="relative border-y border-edge/50 bg-void/40 py-20 sm:py-28">
+      <div class="mx-auto max-w-5xl px-4">
+        <p class="mb-3 text-center font-mono text-xs text-amber">// you don't have to settle</p>
+        <h2 class="text-center font-mono text-2xl font-bold tracking-tight sm:text-4xl">
+          Still reading tab <span class="text-muted line-through decoration-rose/70">numbers</span>?
+        </h2>
+        <p class="mx-auto mt-4 max-w-xl text-center text-muted">
+          zellij's stock tab bar tells you a tab <em class="text-paper not-italic">exists</em>.
+          It never tells you what's <em class="text-paper not-italic">inside</em> it. One glance at a
+          minimap does.
+        </p>
+
+        <div class="mt-12 grid items-stretch gap-4 sm:grid-cols-[1fr_auto_1fr] sm:gap-2">
+          <!-- BEFORE -->
+          <figure class="flex flex-col justify-center rounded-lg border border-edge/60 bg-ink/60 p-5">
+            <figcaption class="mb-3 font-mono text-[11px] uppercase tracking-wider text-muted">▢ stock zellij — one row, no map</figcaption>
+            <div class="flex items-stretch overflow-hidden rounded border border-edge/70 bg-void font-mono text-xs">
+              <span class="bg-edge/40 px-3 py-2 text-muted">Tab #1</span>
+              <span class="bg-hud-soft/30 px-3 py-2 text-hud">Tab #2</span>
+              <span class="bg-edge/40 px-3 py-2 text-muted">Tab #3</span>
+              <span class="bg-edge/40 px-3 py-2 text-muted">Tab #4</span>
+              <span class="flex-1 bg-void"></span>
+            </div>
+            <p class="mt-3 font-mono text-[11px] leading-relaxed text-muted">
+              Which one had the 2×2 grid? The logs split? You're guessing — and
+              <span class="text-rose">⌥-Tab</span>-ing through to find out.
+            </p>
+          </figure>
+
+          <!-- arrow -->
+          <div class="hidden items-center justify-center sm:flex">
+            <span class="font-mono text-2xl text-hud text-glow">→</span>
+          </div>
+          <div class="flex items-center justify-center sm:hidden">
+            <span class="font-mono text-xl text-hud">↓</span>
+          </div>
+
+          <!-- AFTER -->
+          <figure class="flex flex-col justify-center rounded-lg border border-hud/40 bg-panel/70 p-5 shadow-[0_0_30px_-10px] shadow-hud/30">
+            <figcaption class="mb-3 font-mono text-[11px] uppercase tracking-wider text-hud">▣ tabmap — a map of every split</figcaption>
+            <div class="grid grid-cols-4 items-end gap-2 rounded border border-edge/60 bg-void p-3">
+              {tabs.slice(0, 4).map((t, i) => (
+                <PaneMap
+                  panes={t.panes}
+                  shortcut={t.shortcut}
+                  active={i === 2}
+                  focused={t.focused}
+                  label={t.label}
+                />
+              ))}
+            </div>
+            <p class="mt-3 font-mono text-[11px] leading-relaxed text-muted">
+              The grid, the stack, the split — <span class="text-hud">seen, not guessed</span>.
+              Click the one you want. Done.
+            </p>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ FEATURES ══════════ -->
+    <section class="mx-auto max-w-6xl px-4 py-24 sm:py-32">
+      <div class="mb-14 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <p class="mb-2 font-mono text-xs text-hud">// loadout</p>
+          <h2 class="font-mono text-3xl font-bold tracking-tight sm:text-4xl">Everything in the HUD</h2>
+        </div>
+        <p class="max-w-sm text-sm text-muted">
+          Feature-complete renderer, unit-tested, with no zellij dependency in the
+          drawing core. Wired into the live bar — including click &amp; scroll.
+        </p>
+      </div>
+
+      <div class="grid gap-px overflow-hidden rounded-xl border border-edge/60 bg-edge/40 sm:grid-cols-2 lg:grid-cols-3">
+        {features.map((f) => (
+          <article class="group relative bg-ink p-7 transition-colors duration-300 hover:bg-panel/70">
+            <div class="mb-4 flex items-center gap-3">
+              <span class="font-mono text-xs font-bold text-hud/70">{f.code}</span>
+              <span class="h-px flex-1 bg-edge/70 transition-colors group-hover:bg-hud/40"></span>
+            </div>
+            <h3 class="font-mono text-lg font-bold tracking-tight text-paper">{f.title}</h3>
+            <p class="mt-3 text-sm leading-relaxed text-muted">{f.body}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <!-- ══════════ WHY HALF-BLOCK ══════════ -->
+    <section id="why" class="border-y border-edge/50 bg-void/40 py-24 sm:py-32">
+      <div class="mx-auto grid max-w-5xl items-center gap-12 px-4 lg:grid-cols-2">
+        <div>
+          <p class="mb-3 font-mono text-xs text-cyan cyan-glow">// the trick</p>
+          <h2 class="font-mono text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
+            Why a color<br />half-block grid?
+          </h2>
+          <p class="mt-6 leading-relaxed text-muted">
+            Box-drawing rules can only place a line on a <em class="text-paper not-italic">cell boundary</em>.
+            The upper-half-block glyph <code class="rounded bg-panel px-1.5 py-0.5 font-mono text-hud">▀</code>
+            paints foreground on the top half of a cell and background on the bottom —
+            so the color can change <em class="text-paper not-italic">within</em> a single cell.
+          </p>
+          <p class="mt-4 leading-relaxed text-muted">
+            That doubles the vertical resolution. Even finely split layouts render as
+            distinct color bands instead of collapsing into noise — the same technique
+            <span class="text-paper">chafa</span> and <span class="text-paper">timg</span> use, applied to a pane map.
+          </p>
+        </div>
+
+        <!-- the ▀ explainer block -->
+        <div class="hud-bracket scanlines rounded-lg border border-edge bg-ink p-5 font-mono text-xs leading-relaxed shadow-xl shadow-black/50">
+          <div class="mb-3 flex items-center justify-between text-[10px] text-muted">
+            <span>resolution.txt</span><span class="text-cyan">2× vertical</span>
+          </div>
+          <pre class="overflow-x-auto text-muted"><span class="text-muted/60"> 3 text rows        split mid-cell by </span><span class="text-hud">▀</span>
+<span class="text-muted/60"> ───────────        ──────────────────</span>
+   row 1   │ <span class="text-cyan">█ A █</span> │   <span class="text-emerald">▀▀▀</span>  fg=B bg=B
+   row 2   │ <span class="text-cyan">█ A █</span> │   <span class="text-emerald">▀</span><span class="text-amber">▀▀</span>  fg=B <span class="text-amber">bg=C</span>
+   row 3   │ <span class="text-cyan">█ A █</span> │   <span class="text-amber">▀▀▀</span>  fg=C bg=C</pre>
+          <p class="mt-3 text-[11px] text-muted/70">
+            A 3-row block becomes a <span class="text-paper">6-pixel-tall</span> grid.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ INSTALL ══════════ -->
+    <section id="install" class="mx-auto max-w-5xl px-4 py-24 sm:py-32">
+      <div class="mb-14 text-center">
+        <p class="mb-2 font-mono text-xs text-hud">// deploy</p>
+        <h2 class="font-mono text-3xl font-bold tracking-tight sm:text-4xl">Up in three commands</h2>
+        <p class="mx-auto mt-4 max-w-lg text-sm text-muted">
+          Install the prebuilt wasm to a local path and load it with <code class="rounded bg-panel px-1.5 py-0.5 font-mono text-hud">file:</code> —
+          instant paint, clean updates, one-time permission grant.
+        </p>
+      </div>
+
+      <ol class="space-y-5">
+        <li class="overflow-hidden rounded-lg border border-edge/60 bg-ink">
+          <div class="flex items-center gap-3 border-b border-edge/50 bg-panel/50 px-4 py-2.5 font-mono text-xs">
+            <span class="flex h-5 w-5 items-center justify-center rounded-full bg-hud/15 text-[10px] font-bold text-hud">1</span>
+            <span class="text-muted">Download the wasm to a local path</span>
+          </div>
+          <div class="group relative">
+            <button class="copy-btn absolute right-2 top-2 rounded border border-edge bg-panel px-2 py-1 font-mono text-[10px] text-muted opacity-0 transition-opacity hover:text-hud group-hover:opacity-100" type="button">copy</button>
+            <pre class="overflow-x-auto p-4 font-mono text-[13px] leading-relaxed text-paper"><code>mkdir -p ~/.config/zellij/plugins
+curl -fL {RELEASE}/download/zellij-tabmap.wasm \
+  -o ~/.config/zellij/plugins/zellij-tabmap.wasm</code></pre>
+          </div>
+        </li>
+
+        <li class="overflow-hidden rounded-lg border border-edge/60 bg-ink">
+          <div class="flex items-center gap-3 border-b border-edge/50 bg-panel/50 px-4 py-2.5 font-mono text-xs">
+            <span class="flex h-5 w-5 items-center justify-center rounded-full bg-hud/15 text-[10px] font-bold text-hud">2</span>
+            <span class="text-muted">Grant permissions once — press <kbd class="rounded border border-edge bg-ink px-1 text-paper">y</kbd>, then close the pane</span>
+          </div>
+          <div class="group relative">
+            <button class="copy-btn absolute right-2 top-2 rounded border border-edge bg-panel px-2 py-1 font-mono text-[10px] text-muted opacity-0 transition-opacity hover:text-hud group-hover:opacity-100" type="button">copy</button>
+            <pre class="overflow-x-auto p-4 font-mono text-[13px] leading-relaxed text-paper"><code>zellij plugin -- file:$HOME/.config/zellij/plugins/zellij-tabmap.wasm</code></pre>
+          </div>
+        </li>
+
+        <li class="overflow-hidden rounded-lg border border-edge/60 bg-ink">
+          <div class="flex items-center gap-3 border-b border-edge/50 bg-panel/50 px-4 py-2.5 font-mono text-xs">
+            <span class="flex h-5 w-5 items-center justify-center rounded-full bg-hud/15 text-[10px] font-bold text-hud">3</span>
+            <span class="text-muted">Wire it into <code class="font-mono text-paper">default_tab_template</code> (absolute path)</span>
+          </div>
+          <div class="group relative">
+            <button class="copy-btn absolute right-2 top-2 rounded border border-edge bg-panel px-2 py-1 font-mono text-[10px] text-muted opacity-0 transition-opacity hover:text-hud group-hover:opacity-100" type="button">copy</button>
+            <pre class="overflow-x-auto p-4 font-mono text-[13px] leading-relaxed text-paper"><code>default_tab_template {'{'}
+    pane size=3 borderless=true {'{'}
+        plugin location="file:/Users/you/.config/zellij/plugins/zellij-tabmap.wasm" {'{'}
+            shortcut_prefix "⌘"
+            align "center"
+            scroll "tab"
+            gradient "sheen"
+            perspective "true"
+        {'}'}
+    {'}'}
+    children
+    pane size=1 borderless=true {'{'} plugin location="status-bar" {'}'}
+{'}'}</code></pre>
+          </div>
+        </li>
+      </ol>
+
+      <p class="mt-8 text-center font-mono text-xs text-muted">
+        Restart the session — the bar paints on the first tab.
+        Full options &amp; the no-install quick-try live in the
+        <a href={REPO} target="_blank" rel="noopener" class="text-hud underline decoration-hud/40 underline-offset-4 hover:decoration-hud">README ↗</a>.
+      </p>
+    </section>
+
+    <!-- ══════════ FINAL CTA ══════════ -->
+    <section class="mx-auto max-w-5xl px-4 pb-28">
+      <div class="hud-bracket scanlines relative overflow-hidden rounded-xl border border-hud/40 bg-gradient-to-b from-panel/80 to-ink px-6 py-16 text-center shadow-[0_0_50px_-20px] shadow-hud/40 sm:py-20">
+        <div class="hud-sweep"></div>
+        <h2 class="relative font-mono text-3xl font-extrabold tracking-tight sm:text-5xl">
+          See the whole<br /><span class="text-hud text-glow">terminal at a glance.</span>
+        </h2>
+        <p class="relative mx-auto mt-5 max-w-md text-muted">
+          Trade a row of numbers for a live map. No build step, no toolchain —
+          just a prebuilt wasm and three commands.
+        </p>
+        <div class="relative mt-9 flex flex-wrap justify-center gap-3">
+          <a href="#install" class="inline-flex items-center gap-2 rounded-md bg-cta px-6 py-3 font-mono text-sm font-bold text-ink shadow-[0_0_24px_-4px] shadow-cta/60 transition-all duration-200 hover:bg-hud hover:shadow-hud/60">
+            <span class="text-base leading-none">▸</span> Install now
+          </a>
+          <a href={RELEASE} target="_blank" rel="noopener" class="inline-flex items-center gap-2 rounded-md border border-edge bg-panel px-6 py-3 font-mono text-sm font-semibold text-paper transition-colors hover:border-hud/60 hover:text-hud">
+            Latest release
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ── footer ── -->
+  <footer class="border-t border-edge/50 bg-void/50">
+    <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 font-mono text-xs text-muted sm:flex-row">
+      <span class="flex items-center gap-2">
+        <span class="inline-block h-2 w-2 rounded-[2px] bg-hud"></span>
+        zellij-tabmap · MIT · built by
+        <a href="https://github.com/GeneralD" target="_blank" rel="noopener" class="text-paper hover:text-hud">@GeneralD</a>
+      </span>
+      <div class="flex items-center gap-4">
+        <a href={REPO} target="_blank" rel="noopener" class="hover:text-hud">source</a>
+        <a href={RELEASE} target="_blank" rel="noopener" class="hover:text-hud">releases</a>
+        <a href={`${REPO}/blob/main/LICENSE`} target="_blank" rel="noopener" class="hover:text-hud">license</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- progressive enhancement: copy buttons -->
+  <script>
+    document.querySelectorAll<HTMLButtonElement>(".copy-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const pre = btn.parentElement?.querySelector("pre");
+        if (!pre) return;
+        try {
+          await navigator.clipboard.writeText(pre.innerText.trim());
+          const prev = btn.textContent;
+          btn.textContent = "copied ✓";
+          btn.classList.add("text-hud");
+          setTimeout(() => {
+            btn.textContent = prev;
+            btn.classList.remove("text-hud");
+          }, 1400);
+        } catch {
+          btn.textContent = "⌘C";
+        }
+      });
+    });
+  </script>
+</Layout>

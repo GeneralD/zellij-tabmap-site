@@ -1,0 +1,143 @@
+@import "tailwindcss";
+
+/* ── HUD design tokens (uipro: "code dark + run green", pushed to a tactical HUD) ── */
+@theme {
+  --color-void: #05080d;
+  --color-ink: #0a0f17;
+  --color-panel: #0e1622;
+  --color-line: #15243440; /* faint grid line, alpha */
+  --color-edge: #1d3146;
+  --color-hud: #34f5a0;        /* neon phosphor green — accent */
+  --color-hud-soft: #1f8f5e;
+  --color-cta: #22c55e;        /* uipro CTA green */
+  --color-cyan: #38e0f0;
+  --color-amber: #fbbf24;
+  --color-paper: #f8fafc;      /* uipro text */
+  --color-muted: #8597a6;
+
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", monospace;
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+}
+
+/* ── base ── */
+html {
+  scroll-behavior: smooth;
+  background-color: var(--color-ink);
+  color-scheme: dark;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--color-paper);
+  background-color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
+  /* terminal-world backdrop: faint coordinate grid + vignette */
+  background-image:
+    radial-gradient(120% 80% at 50% -10%, #0d2033 0%, transparent 55%),
+    linear-gradient(to right, var(--color-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-line) 1px, transparent 1px);
+  background-size: 100% 100%, 32px 32px, 32px 32px;
+}
+
+::selection {
+  background: var(--color-hud);
+  color: var(--color-ink);
+}
+
+/* thin neon scrollbar */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--color-void); }
+::-webkit-scrollbar-thumb { background: var(--color-edge); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: var(--color-hud-soft); }
+
+/* ── HUD primitives ── */
+.hud-bracket {
+  position: relative;
+}
+.hud-bracket::before,
+.hud-bracket::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-color: var(--color-hud);
+  border-style: solid;
+  opacity: 0.8;
+}
+.hud-bracket::before { top: -1px; left: -1px; border-width: 1px 0 0 1px; }
+.hud-bracket::after  { bottom: -1px; right: -1px; border-width: 0 1px 1px 0; }
+
+.scanlines {
+  position: relative;
+}
+.scanlines::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 2px,
+    rgba(0, 0, 0, 0.18) 3px,
+    transparent 4px
+  );
+  mix-blend-mode: overlay;
+  border-radius: inherit;
+}
+
+.text-glow { text-shadow: 0 0 12px color-mix(in srgb, var(--color-hud) 55%, transparent); }
+.cyan-glow { text-shadow: 0 0 10px color-mix(in srgb, var(--color-cyan) 50%, transparent); }
+
+/* radar sweep line that travels down the hero minimap */
+.hud-sweep {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(to right, transparent, var(--color-hud), transparent);
+  box-shadow: 0 0 14px 2px color-mix(in srgb, var(--color-hud) 60%, transparent);
+  animation: sweep 4.2s cubic-bezier(0.6, 0, 0.4, 1) infinite;
+  opacity: 0.55;
+}
+
+@keyframes sweep {
+  0%   { top: 4%;  opacity: 0; }
+  12%  { opacity: 0.6; }
+  88%  { opacity: 0.6; }
+  100% { top: 96%; opacity: 0; }
+}
+
+@keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+.cursor-blink { animation: blink 1.05s step-end infinite; }
+
+@keyframes pulse-dot {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.55); opacity: 0.45; }
+}
+.pulse-dot { animation: pulse-dot 1.8s ease-in-out infinite; }
+
+@keyframes flicker {
+  0%, 100% { opacity: 1; }
+  92% { opacity: 1; }
+  93% { opacity: 0.72; }
+  94% { opacity: 1; }
+  96% { opacity: 0.85; }
+  97% { opacity: 1; }
+}
+.flicker { animation: flicker 6s linear infinite; }
+
+/* tab "focus" travel marker reveal */
+@keyframes rise {
+  from { transform: translateY(10px); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+.rise { animation: rise 0.6s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .hud-sweep, .cursor-blink, .pulse-dot, .flicker, .rise {
+    animation: none !important;
+  }
+  .hud-sweep { opacity: 0.3; top: 50%; }
+}
