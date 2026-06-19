@@ -20,7 +20,7 @@ A static, zero-runtime-JS site built with **Astro + Tailwind**, designed as a
 cyberpunk tactical-HUD "map of your terminal world", and deployed to
 **Cloudflare Workers** static assets with Git-connected auto-deploy.
 
-🔗 **Live:** <https://zellij-tabmap-site.workers.dev> · 🧩 **Plugin:** [GeneralD/zellij-tabmap](https://github.com/GeneralD/zellij-tabmap)
+🔗 **Live:** <https://zellij-tabmap-site.yumejustice.workers.dev> · 🧩 **Plugin:** [GeneralD/zellij-tabmap](https://github.com/GeneralD/zellij-tabmap)
 
 ## Develop
 
